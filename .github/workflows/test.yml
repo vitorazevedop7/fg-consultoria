@@ -1,0 +1,36 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint e tipos
+        run: npx eslint . && npx next typegen && npx tsc --noEmit
+      - name: Testes unitários
+        run: npm run test:unit
+      - name: Navegadores do Playwright
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Testes de ponta a ponta (6 navegadores/aparelhos)
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

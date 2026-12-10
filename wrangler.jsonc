@@ -1,0 +1,11 @@
+// Hospedagem no Cloudflare Workers (arquivos estáticos, plano gratuito).
+// Publica a pasta `out/` gerada por `next build`. Uso: npm run deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fgconsultoria",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}

@@ -1,0 +1,417 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ */
+/*  Tokens                                                             */
+/* ------------------------------------------------------------------ */
+@theme {
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+
+  /* Paleta oficial da FG (a do fgconsultoria.com e de toda a documentação):
+     marinho + laranja. Os nomes navy-* seguem a escala do site oficial. */
+  --color-ink: #091a38; /* navy-900: fundo da página */
+  --color-ink-2: #0d2248; /* navy-850: superfícies elevadas (diálogo) */
+  --color-navy-950: #040d1d;
+  --color-navy-800: #102a59;
+  --color-navy-600: #1f54b3;
+  --color-navy-200: #b3d0ff;
+  --color-navy-100: #dbe8ff;
+  --color-brand: #ff5e00;
+  --color-brand-soft: #ff7d33;
+  --color-brand-200: #ffc7a3; /* assinatura do logo sobre fundo escuro, como no site oficial */
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --gutter: clamp(1rem, 2.2vw, 2rem);
+  --header-h: 64px;
+}
+
+html {
+  background: var(--color-ink);
+  scroll-padding-top: var(--header-h);
+  /* sem o retângulo cinza que o navegador do celular pinta ao tocar */
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-ink);
+  color: #fff;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-brand);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 1px solid var(--color-brand);
+  outline-offset: 3px;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Utilitários                                                        */
+/* ------------------------------------------------------------------ */
+@utility container-x {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+@utility text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(255 255 255 / 0.32);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Revelação ao entrar na tela (controlada por RevealObserver)        */
+/* ------------------------------------------------------------------ */
+[data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 1s var(--ease-out-expo),
+    transform 1.2s var(--ease-out-expo);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal][data-inview] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Linha que se desenha ao lado dos rótulos de seção */
+[data-rule] {
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 1.4s var(--ease-out-expo) 0.15s;
+}
+[data-inview] [data-rule],
+[data-rule][data-inview] {
+  transform: scaleX(1);
+}
+
+/* Linhas do título que sobem de dentro de uma máscara */
+.line-mask,
+.clip-line {
+  display: block;
+  overflow: hidden;
+  /* espaço para acentos em caixa alta (É, Ç) sem cortar */
+  padding-block: 0.12em 0.06em;
+  margin-block: -0.12em -0.06em;
+}
+.clip-line > span {
+  display: block;
+}
+.line-mask > span {
+  display: block;
+  transform: translate3d(0, 105%, 0);
+  transition: transform 1.3s var(--ease-out-expo);
+  transition-delay: var(--line-delay, 0ms);
+}
+[data-inview] .line-mask > span,
+.line-mask[data-inview] > span {
+  transform: none;
+}
+
+/* Hero: animação de entrada sem depender de JavaScript */
+@keyframes rise {
+  from {
+    transform: translate3d(0, 105%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.intro-rise {
+  animation: rise 1.4s var(--ease-out-expo) both;
+  animation-delay: var(--d, 0ms);
+}
+.intro-fade {
+  animation: fade-up 1.2s var(--ease-out-expo) both;
+  animation-delay: var(--d, 0ms);
+}
+.intro-fade-in {
+  animation: fade-in 2.4s ease both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Abertura (src/components/BrandIntro.tsx). O estado vem de <html data-intro>, marcado por um
+   script em linha antes do primeiro paint — por isso nada pisca enquanto o JavaScript carrega. */
+.brand-stage {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none; /* cliques e rolagem passam direto: a abertura nunca prende a página */
+}
+html[data-intro] .brand-stage {
+  display: block;
+}
+.brand-curtain {
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+}
+.brand-stage-mark {
+  --mark-h: min(13vh, 22vw);
+  --trace-w: 3.4px; /* ~1,2 px na tela, no tamanho do palco */
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: var(--mark-h);
+  width: calc(var(--mark-h) * 421 / 293);
+  will-change: transform;
+}
+.brand-stage-text {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% + min(6.5vh, 11vw) + 28px);
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+}
+/* a frase sobe enquanto o preenchimento do símbolo entra (a saída é feita pelo JavaScript) */
+.brand-stage [data-stage-line] {
+  animation: rise 0.45s var(--ease-out-expo) 0.6s both;
+}
+/* durante a abertura o símbolo do cabeçalho espera o do palco chegar, e a assinatura vem depois */
+html[data-intro] header [data-brand-mark] {
+  visibility: hidden;
+}
+html[data-intro] header [data-brand-word] {
+  opacity: 0;
+}
+/* a entrada do hero (só CSS) espera a cortina começar a subir */
+html[data-intro="play"] :is(.intro-rise, .intro-fade, .intro-fade-in) {
+  animation-play-state: paused;
+}
+
+/* Desenho do símbolo (src/lib/drawMark.ts): o preenchimento some, o contorno é traçado e o
+   preenchimento volta por cima — 1,2 s. Em CSS para a abertura começar no primeiro paint. */
+.mark-trace {
+  opacity: 0;
+}
+.mark-trace path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--trace-w, 11px); /* em unidades do SVG: ~1,2 px no logo de 32 px */
+  stroke-linejoin: miter;
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+}
+@keyframes mark-stroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes mark-fill {
+  0%,
+  60% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes mark-outline {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.mark-drawing .mark-base {
+  animation: mark-fill 1.05s ease-out both;
+}
+.mark-drawing .mark-trace {
+  animation: mark-outline 1.2s linear both;
+}
+.mark-drawing .mark-trace path {
+  animation: mark-stroke 0.8s cubic-bezier(0.45, 0, 0.55, 1) 0.1s both;
+}
+.mark-drawing .mark-trace path + path {
+  animation-delay: 0.16s;
+}
+
+/* Assinatura do logo: passar o cursor "preenche" o texto da esquerda para a direita */
+.brand-ink {
+  mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
+  mask-size: 250% 100%;
+  mask-position: 100% 0;
+  transition: mask-position 0.45s;
+}
+@media (hover: hover) {
+  .group:hover .brand-ink {
+    mask-position: 0 0;
+    transition: mask-position 1s cubic-bezier(0.65, 0, 0.35, 1) 0.2s;
+  }
+}
+.group:focus-visible .brand-ink {
+  mask-position: 0 0;
+  transition: mask-position 1s cubic-bezier(0.65, 0, 0.35, 1) 0.2s;
+}
+
+@keyframes scrollcue {
+  0% {
+    transform: translate3d(0, -100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 200%, 0);
+  }
+}
+
+/* Marquee de logos */
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.marquee-track {
+  animation: marquee var(--marquee-duration, 60s) linear infinite;
+  animation-direction: var(--marquee-direction, normal);
+}
+/* só com mouse: no toque o :hover fica preso depois do toque e a faixa pararia */
+@media (hover: hover) {
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Menu mobile: cortina que desce e conteúdo que chega da direita */
+@keyframes menu-curtain {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes menu-slide {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes menu-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.menu-curtain {
+  animation: menu-curtain 0.75s var(--ease-out-expo) both;
+}
+.menu-slide {
+  animation: menu-slide 0.9s var(--ease-out-expo) both;
+  animation-delay: var(--d, 0ms);
+}
+.menu-rule {
+  transform-origin: 0 50%;
+  animation: menu-rule 0.7s var(--ease-out-expo) 0.5s both;
+}
+
+/* Pacotes percorrendo as conexões do diagrama */
+@keyframes dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.link-flow {
+  stroke-dasharray: 4 8;
+  animation: dash 1.2s linear infinite;
+}
+
+/* Barras do botão de som */
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+  .line-mask > span {
+    transform: none;
+  }
+  .marquee-track {
+    animation: none;
+  }
+  .brand-stage {
+    display: none !important;
+  }
+}
